@@ -4,377 +4,815 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Control de Asistencia - Oruro 2027</title>
+<title>Control de asistencia - EBN 2027</title>
 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
 <style>
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  background: #f5f3f0;
   font-family: Arial, sans-serif;
-  background: #f4f1f2;
-  color: #333;
+  color: #292929;
 }
 
 header {
   background: #801c30;
   color: white;
   text-align: center;
-  padding: 24px 12px;
+  padding: 22px 12px;
   border-bottom: 5px solid #c9a45c;
 }
 
 header h1 {
   font-size: 23px;
-  margin: 10px 0;
+  margin: 8px 0;
 }
 
 header p {
   margin: 5px;
+  font-size: 13px;
   letter-spacing: 1px;
 }
 
 main {
-  max-width: 500px;
+  max-width: 520px;
   margin: auto;
-  padding: 15px;
+  padding: 12px;
 }
 
 .tarjeta {
   background: white;
-  border-radius: 15px;
-  padding: 18px;
-  margin-bottom: 15px;
-  box-shadow: 0 3px 12px #00000012;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px #00000012;
 }
 
 h2 {
   font-size: 17px;
   color: #801c30;
-  text-align: center;
+  margin-top: 0;
 }
 
-#reader {
+input {
   width: 100%;
-  min-height: 220px;
-  overflow: hidden;
-  border-radius: 10px;
-  background: #f1f1f1;
+  padding: 14px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  margin-bottom: 10px;
 }
 
 button {
   width: 100%;
-  padding: 15px;
-  margin-top: 10px;
+  padding: 14px;
   border: none;
-  border-radius: 9px;
+  border-radius: 8px;
   font-size: 15px;
   font-weight: bold;
   cursor: pointer;
+  background: #801c30;
+  color: white;
+  margin-bottom: 7px;
 }
 
 button:disabled {
   opacity: 0.5;
 }
 
-.iniciar {
-  background: #801c30;
-  color: white;
-}
-
-.detener {
-  background: #e8e8e8;
-  color: #333;
-}
-
-input {
-  width: 100%;
-  padding: 15px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  font-size: 20px;
-  text-align: center;
-  text-transform: uppercase;
+.secundario {
+  background: #555;
 }
 
 #reloj {
   text-align: center;
-  color: #801c30;
   font-weight: bold;
-  margin-bottom: 15px;
+  padding: 12px;
+}
+
+#modo {
+  background: #fff0c2;
+  color: #805900;
+  text-align: center;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 12px;
+  font-weight: bold;
+}
+
+#reader {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
 }
 
 #resultado {
   text-align: center;
-  padding: 22px 12px;
+  padding: 16px;
   border-radius: 12px;
+  margin-bottom: 12px;
   background: #eeeeee;
   overflow-wrap: anywhere;
 }
 
-#resultado.correcto {
-  background: #d9efdf;
-  color: #216b32;
-}
-
-#resultado.incorrecto {
-  background: #f8d7da;
-  color: #842029;
-}
-
-#resultado.duplicado {
-  background: #fff3cd;
-  color: #856404;
-}
-
 #simbolo {
-  font-size: 42px;
-}
-
-#codigo {
-  font-size: 25px;
+  font-size: 36px;
   font-weight: bold;
 }
 
-.aviso {
-  background: #fff3cd;
-  color: #856404;
-  padding: 12px;
-  border-radius: 8px;
+#mensaje {
+  font-size: 19px;
+  font-weight: bold;
+  margin: 8px 0;
+}
+
+#nombre {
+  font-size: 20px;
+  font-weight: bold;
+  margin: 8px 0;
+}
+
+#detalle {
+  white-space: pre-line;
+  line-height: 1.6;
+}
+
+.correcto {
+  background: #d9efdf !important;
+  color: #216b32;
+}
+
+.duplicado {
+  background: #fff0bd !important;
+  color: #805900;
+}
+
+.incorrecto {
+  background: #f9d8dc !important;
+  color: #a51e30;
+}
+
+#contador {
+  font-size: 32px;
+  font-weight: bold;
+  color: #801c30;
+}
+
+.centrado {
   text-align: center;
-  font-size: 13px;
-  margin-bottom: 15px;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 footer {
   text-align: center;
   color: #777;
-  padding: 20px;
   font-size: 12px;
+  padding: 20px;
 }
+
 </style>
 </head>
 
 <body>
 
 <header>
-  <p>ESTUDIO BÍBLICO 2027</p>
+  <p>ESTUDIO BÍBLICO NACIONAL E INTERNACIONAL</p>
   <h1>CONTROL DE ASISTENCIA</h1>
-  <p>ORURO - BOLIVIA</p>
+  <p>ORURO - BOLIVIA · 2027</p>
 </header>
 
 <main>
 
 <div id="reloj"></div>
 
-<div class="aviso">
-  MODO DE PRUEBA — Solo lectura de códigos QR.
-  Todavía no registra asistencias.
-</div>
+<section class="tarjeta" id="acceso">
 
-<div class="tarjeta">
-  <h2>ESCANEAR CREDENCIAL</h2>
+  <h2>ACCESO DEL ENCARGADO</h2>
 
-  <div id="reader"></div>
+  <input
+    type="password"
+    id="clave"
+    placeholder="Introduce la clave privada"
+    autocomplete="off"
+  >
 
-  <button class="iniciar" id="btnIniciar">
-    INICIAR CÁMARA
+  <button id="btnAcceso">
+    AUTORIZAR LECTOR
   </button>
 
-  <button class="detener" id="btnDetener" disabled>
-    DETENER CÁMARA
-  </button>
-</div>
+  <p id="mensajeAcceso" role="status"></p>
 
-<div class="tarjeta">
-  <h2>RESULTADO DE LECTURA</h2>
+</section>
 
-  <div id="resultado">
+<div id="sistema" hidden>
+
+  <div id="modo"></div>
+
+  <div id="resultado" role="status" aria-live="polite">
+
     <div id="simbolo">◎</div>
-    <h3 id="mensaje">Esperando código QR</h3>
-    <div id="codigo"></div>
+    <div id="mensaje">Lector preparado</div>
+    <div id="nombre"></div>
+    <div id="detalle"></div>
+
   </div>
-</div>
 
-<div class="tarjeta">
-  <h2>INGRESO MANUAL</h2>
+  <section class="tarjeta">
 
-  <input id="codigoManual"
-         placeholder="EB-0001"
-         maxlength="7"
-         autocomplete="off">
+    <h2>ESCANEAR CREDENCIAL</h2>
 
-  <button class="iniciar" id="btnManual">
-    COMPROBAR CÓDIGO
+    <div id="reader"></div>
+
+    <button id="btnIniciar">
+      INICIAR CÁMARA
+    </button>
+
+    <button
+      id="btnDetener"
+      class="secundario"
+      disabled
+    >
+      DETENER CÁMARA
+    </button>
+
+  </section>
+
+  <section class="tarjeta">
+
+    <h2>REGISTRO MANUAL</h2>
+
+    <input
+      id="codigoManual"
+      placeholder="EB-0001"
+      maxlength="7"
+      autocomplete="off"
+      autocapitalize="characters"
+    >
+
+    <button id="btnManual">
+      REGISTRAR ASISTENCIA
+    </button>
+
+  </section>
+
+  <section class="tarjeta centrado">
+
+    <h2>REGISTROS EXITOSOS EN ESTE DISPOSITIVO</h2>
+
+    <div id="contador">0</div>
+
+  </section>
+
+  <button
+    id="btnSalir"
+    class="secundario"
+  >
+    CERRAR ACCESO
   </button>
-</div>
 
-<div class="tarjeta" style="text-align:center">
-  <h2>LECTURAS VÁLIDAS DE PRUEBA</h2>
-  <div id="contador" style="font-size:35px;color:#801c30">
-    0
-  </div>
 </div>
 
 </main>
 
 <footer>
-  ESTUDIO BÍBLICO NACIONAL E INTERNACIONAL 2027
+  Sistema de control de asistencia · EBN 2027
 </footer>
 
 <script>
-let lector = null;
-let ultimoCodigo = "";
-let ultimaLectura = 0;
-let total = 0;
-let audioContexto = null;
+
+const API_URL =
+"https://script.google.com/macros/s/AKfycbzsfXJmb7TOVL5U7_iLG5xqyGDE0ITP72CGK-G86canYb3LZWk8UKwJiKfqDTDjcMWtiw/exec";
 
 const $ = id => document.getElementById(id);
 
+let clavePrivada = "";
+let lector = null;
+let camaraActiva = false;
+let cambiandoCamara = false;
+let procesando = false;
+let autorizado = false;
+let ultimoCodigo = "";
+let ultimaLectura = 0;
+let totalRegistros = 0;
+let audioContexto = null;
+
+
 function actualizarReloj() {
+
+  const ahora = new Date();
+
   $("reloj").textContent =
-    new Date().toLocaleString("es-BO", {
+    ahora.toLocaleDateString("es-BO", {
+      timeZone: "America/La_Paz"
+    }) + "  |  " +
+    ahora.toLocaleTimeString("es-BO", {
       timeZone: "America/La_Paz"
     });
+
 }
 
 actualizarReloj();
 setInterval(actualizarReloj, 1000);
 
+
 function prepararAudio() {
+
   try {
-    if (!audioContexto) {
-      audioContexto = new
-        (window.AudioContext ||
-         window.webkitAudioContext)();
+
+    const Audio =
+      window.AudioContext ||
+      window.webkitAudioContext;
+
+    if (!audioContexto && Audio) {
+      audioContexto = new Audio();
     }
-    audioContexto.resume().catch(() => {});
+
+    if (audioContexto &&
+        audioContexto.state === "suspended") {
+
+      audioContexto.resume().catch(() => {});
+
+    }
+
   } catch (error) {}
+
 }
 
-function sonido(frecuencia) {
-  if (!audioContexto) return;
+
+function sonido(frecuencia, duracion) {
 
   try {
-    const oscilador = audioContexto.createOscillator();
-    const volumen = audioContexto.createGain();
 
-    oscilador.frequency.value = frecuencia;
-    volumen.gain.value = 0.12;
+    if (!audioContexto) return;
+
+    const oscilador =
+      audioContexto.createOscillator();
+
+    const volumen =
+      audioContexto.createGain();
 
     oscilador.connect(volumen);
     volumen.connect(audioContexto.destination);
 
+    oscilador.frequency.value = frecuencia;
+    volumen.gain.value = 0.12;
+
     oscilador.start();
-    oscilador.stop(audioContexto.currentTime + 0.18);
+
+    oscilador.stop(
+      audioContexto.currentTime + duracion
+    );
+
   } catch (error) {}
+
 }
 
-function mostrar(tipo, simbolo, mensaje, codigo) {
-  $("resultado").className = tipo;
+
+async function consultarAPI(accion, codigo = "") {
+
+  const respuesta = await fetch(API_URL, {
+
+    method: "POST",
+
+    headers: {
+      "Content-Type": "text/plain;charset=UTF-8"
+    },
+
+    credentials: "omit",
+
+    redirect: "follow",
+
+    body: JSON.stringify({
+      accion: accion,
+      codigo: codigo,
+      clave: clavePrivada
+    })
+
+  });
+
+  if (!respuesta.ok) {
+    throw new Error("Error de comunicación.");
+  }
+
+  return await respuesta.json();
+
+}
+
+
+async function autorizar() {
+
+  const clave = $("clave").value.trim();
+
+  if (!clave) {
+
+    $("mensajeAcceso").textContent =
+      "Introduce la clave privada.";
+
+    return;
+
+  }
+
+  prepararAudio();
+
+  $("btnAcceso").disabled = true;
+
+  $("mensajeAcceso").textContent =
+    "Verificando acceso...";
+
+  clavePrivada = clave;
+
+  try {
+
+    const respuesta =
+      await consultarAPI("verificar");
+
+    if (!respuesta.exito ||
+        respuesta.estado !== "AUTORIZADO") {
+
+      clavePrivada = "";
+
+      $("mensajeAcceso").textContent =
+        respuesta.mensaje || "Acceso denegado.";
+
+      return;
+
+    }
+
+    autorizado = true;
+
+    $("clave").value = "";
+    $("acceso").hidden = true;
+    $("sistema").hidden = false;
+
+    $("modo").textContent =
+      respuesta.modoPrueba
+        ? "MODO DE PRUEBA ACTIVADO"
+        : "REGISTRO OFICIAL DE ASISTENCIAS";
+
+    mostrar(
+      "REGISTRADO",
+      "Acceso autorizado"
+    );
+
+  } catch (error) {
+
+    clavePrivada = "";
+
+    $("mensajeAcceso").textContent =
+      "No se pudo conectar con la API. " +
+      "Comprueba la conexión a Internet.";
+
+  } finally {
+
+    $("btnAcceso").disabled = false;
+
+  }
+
+}
+
+
+function mostrar(estado, mensaje, datos = {}) {
+
+  const caja = $("resultado");
+
+  caja.className = "";
+
+  let simbolo = "◎";
+
+  if (estado === "REGISTRADO") {
+
+    caja.className = "correcto";
+    simbolo = "✓";
+    sonido(950, 0.18);
+
+  } else if (estado === "DUPLICADO") {
+
+    caja.className = "duplicado";
+    simbolo = "!";
+    sonido(500, 0.35);
+
+  } else if ([
+    "INVALIDO",
+    "ERROR",
+    "SIN_SESION",
+    "NO_AUTORIZADO"
+  ].includes(estado)) {
+
+    caja.className = "incorrecto";
+    simbolo = "✕";
+    sonido(220, 0.4);
+
+  }
+
   $("simbolo").textContent = simbolo;
   $("mensaje").textContent = mensaje;
-  $("codigo").textContent = codigo || "";
+  $("nombre").textContent = datos.nombre || "";
+
+  $("detalle").textContent = [
+
+    datos.id ? "Código: " + datos.id : "",
+
+    datos.iglesia
+      ? "Iglesia: " + datos.iglesia : "",
+
+    datos.sesion
+      ? "Sesión: " + datos.sesion : "",
+
+    datos.hora
+      ? "Hora: " + datos.hora : ""
+
+  ].filter(Boolean).join("\n");
+
 }
 
-function procesarCodigo(texto, manual = false) {
-  const codigo = String(texto).trim().toUpperCase();
+
+async function procesarCodigo(texto, manual = false) {
+
+  if (!autorizado || procesando ||
+      cambiandoCamara) return;
+
+  const codigo = String(texto || "")
+    .trim()
+    .toUpperCase();
+
   const ahora = Date.now();
 
   if (!manual &&
       codigo === ultimoCodigo &&
-      ahora - ultimaLectura < 4000) {
+      ahora - ultimaLectura < 5000) {
+
     return;
+
   }
 
   ultimoCodigo = codigo;
   ultimaLectura = ahora;
 
   if (!/^EB-\d{4}$/.test(codigo)) {
-    mostrar("incorrecto", "✕",
-      "Formato de código inválido", codigo);
 
-    sonido(220);
+    mostrar("INVALIDO", "Código QR no válido.");
+
     return;
+
   }
 
-  total++;
-  $("contador").textContent = total;
+  procesando = true;
 
-  mostrar("correcto", "✓",
-    "Código leído correctamente", codigo);
+  $("btnManual").disabled = true;
+  $("btnSalir").disabled = true;
 
-  sonido(950);
-  $("codigoManual").value = "";
-}
-
-async function iniciarCamara() {
-  prepararAudio();
-  $("btnIniciar").disabled = true;
+  mostrar(
+    "PROCESANDO",
+    "Verificando asistencia...",
+    { id: codigo }
+  );
 
   try {
+
+    const respuesta =
+      await consultarAPI("registrar", codigo);
+
+    if (respuesta.exito &&
+        respuesta.estado === "REGISTRADO") {
+
+      totalRegistros++;
+
+      $("contador").textContent =
+        totalRegistros;
+
+    }
+
+    mostrar(
+      respuesta.estado,
+      respuesta.mensaje,
+      respuesta
+    );
+
+    $("codigoManual").value = "";
+
+    if (respuesta.estado === "NO_AUTORIZADO") {
+      autorizado = false;
+      clavePrivada = "";
+    }
+
+  } catch (error) {
+
+    mostrar(
+      "ERROR",
+      "No se pudo confirmar el registro. " +
+      "Vuelve a escanear.",
+      { id: codigo }
+    );
+
+  } finally {
+
+    ultimaLectura = Date.now();
+
+    setTimeout(() => {
+
+      procesando = false;
+
+      $("btnManual").disabled = false;
+      $("btnSalir").disabled = false;
+
+      if (!autorizado) {
+        cerrarAcceso();
+      }
+
+    }, 1800);
+
+  }
+
+}
+
+
+async function iniciarCamara() {
+
+  if (!autorizado || camaraActiva ||
+      cambiandoCamara) return;
+
+  prepararAudio();
+
+  cambiandoCamara = true;
+
+  $("btnIniciar").disabled = true;
+  $("btnSalir").disabled = true;
+
+  try {
+
     lector = new Html5Qrcode("reader");
 
     await lector.start(
+
       { facingMode: "environment" },
+
       {
         fps: 10,
         qrbox: { width: 200, height: 200 }
       },
+
       texto => procesarCodigo(texto),
+
       () => {}
+
+    );
+
+    camaraActiva = true;
+
+    $("btnDetener").disabled = false;
+
+    mostrar(
+      "LISTO",
+      "Cámara lista para escanear"
+    );
+
+  } catch (error) {
+
+    mostrar(
+      "ERROR",
+      "No se pudo iniciar la cámara."
+    );
+
+    $("detalle").textContent = String(error);
+
+    lector = null;
+
+    $("btnIniciar").disabled = false;
+
+  } finally {
+
+    cambiandoCamara = false;
+    $("btnSalir").disabled = false;
+
+  }
+
+}
+
+
+async function detenerCamara() {
+
+  if (!lector || !camaraActiva ||
+      cambiandoCamara) return;
+
+  cambiandoCamara = true;
+
+  $("btnDetener").disabled = true;
+  $("btnSalir").disabled = true;
+
+  try {
+
+    await lector.stop();
+
+    lector.clear();
+
+    camaraActiva = false;
+    lector = null;
+
+    $("btnIniciar").disabled = false;
+
+  } catch (error) {
+
+    mostrar(
+      "ERROR",
+      "No se pudo detener la cámara. " +
+      "Recarga la página si es necesario."
     );
 
     $("btnDetener").disabled = false;
 
-    mostrar("", "◎",
-      "Cámara lista para escanear", "");
+  } finally {
 
-  } catch (error) {
-    mostrar("incorrecto", "✕",
-      "No se pudo iniciar la cámara",
-      String(error));
+    cambiandoCamara = false;
+    $("btnSalir").disabled = false;
 
-    $("btnIniciar").disabled = false;
   }
+
 }
 
-async function detenerCamara() {
-  try {
-    if (lector) {
-      await lector.stop();
-      lector.clear();
-      lector = null;
-    }
 
-    $("btnIniciar").disabled = false;
-    $("btnDetener").disabled = true;
+async function cerrarAcceso() {
 
-    mostrar("", "◎", "Cámara detenida", "");
+  if (procesando || cambiandoCamara) return;
 
-  } catch (error) {
-    mostrar("incorrecto", "✕",
-      "Error al detener la cámara", String(error));
-  }
+  autorizado = false;
+  clavePrivada = "";
+
+  await detenerCamara();
+
+  totalRegistros = 0;
+  ultimoCodigo = "";
+  ultimaLectura = 0;
+
+  $("contador").textContent = "0";
+  $("codigoManual").value = "";
+  $("clave").value = "";
+  $("mensajeAcceso").textContent = "";
+
+  mostrar("LISTO", "Lector preparado");
+
+  $("sistema").hidden = true;
+  $("acceso").hidden = false;
+
 }
+
+
+$("btnAcceso").onclick = autorizar;
 
 $("btnIniciar").onclick = iniciarCamara;
+
 $("btnDetener").onclick = detenerCamara;
 
+$("btnSalir").onclick = cerrarAcceso;
+
 $("btnManual").onclick = () => {
+
   prepararAudio();
-  procesarCodigo($("codigoManual").value, true);
+
+  procesarCodigo(
+    $("codigoManual").value,
+    true
+  );
+
 };
 
-$("codigoManual").addEventListener("keydown", e => {
-  if (e.key === "Enter") {
-    $("btnManual").click();
+
+$("codigoManual").addEventListener(
+  "keydown",
+  e => {
+
+    if (e.key === "Enter") {
+      $("btnManual").click();
+    }
+
   }
-});
+);
+
+
+$("clave").addEventListener(
+  "keydown",
+  e => {
+
+    if (e.key === "Enter") {
+      $("btnAcceso").click();
+    }
+
+  }
+);
+
+</script>
+
+</body>
+</html>
+
 </script>
 
 </body>
