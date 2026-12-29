@@ -194,10 +194,700 @@ footer {
 </style>
 </head>
 
-</script>
+<body>
 
-</body>
-</html>
+<header>
+  <p>ESTUDIO BÍBLICO NACIONAL E INTERNACIONAL</p>
+  <h1>CONTROL DE ASISTENCIA</h1>
+  <p>ORURO - BOLIVIA · 2027</p>
+</header>
+
+<main>
+
+<div id="reloj"></div>
+
+<section class="tarjeta" id="acceso">
+
+  <h2>ACCESO DEL ENCARGADO</h2>
+
+  <input
+    type="password"
+    id="clave"
+    placeholder="Introduce la clave privada"
+    autocomplete="off"
+  >
+
+  <button id="btnAcceso">
+    AUTORIZAR LECTOR
+  </button>
+
+  <p id="mensajeAcceso" role="status"></p>
+
+</section>
+
+<div id="sistema" hidden>
+
+  <div id="modo"></div>
+<section class="tarjeta" id="estadisticas">
+  <h2>ASISTENCIA GENERAL</h2>
+  <div id="sesionActiva">Consultando sesión...</div>
+  <div id="horarioSesion"></div>
+  <div class="contadores">
+    <div><strong id="inscritos">—</strong>Inscritos</div>
+    <div><strong id="presentes">—</strong>Presentes</div>
+    <div><strong id="pendientes">—</strong>Pendientes</div>
+  </div>
+  <div class="barra"><div id="avance"></div></div>
+  <div id="porcentaje">—</div>
+  <div id="estadoEstadisticas" role="status"></div>
+</section>
+
+  <div id="resultado" role="status" aria-live="polite">
+
+    <div id="simbolo">◎</div>
+    <div id="mensaje">Lector preparado</div>
+    <div id="nombre"></div>
+    <div id="detalle"></div>
+
+  </div>
+
+  <section class="tarjeta">
+
+    <h2>ESCANEAR CREDENCIAL</h2>
+
+    <div id="reader"></div>
+
+    <button id="btnIniciar">
+      INICIAR CÁMARA
+    </button>
+
+    <button
+      id="btnDetener"
+      class="secundario"
+      disabled
+    >
+      DETENER CÁMARA
+    </button>
+
+  </section>
+
+  <section class="tarjeta">
+
+    <h2>REGISTRO MANUAL</h2>
+
+    <input
+      id="codigoManual"
+      placeholder="EB-0001"
+      maxlength="7"
+      autocomplete="off"
+      autocapitalize="characters"
+    >
+
+    <button id="btnManual">
+      REGISTRAR ASISTENCIA
+    </button>
+
+  </section>
+
+  <section class="tarjeta centrado">
+
+    <h2>REGISTROS EXITOSOS EN ESTE DISPOSITIVO (DESDE EL ACCESO)</h2>
+
+    <div id="contador">0</div>
+
+  </section>
+
+  <button
+    id="btnSalir"
+    class="secundario"
+  >
+    CERRAR ACCESO
+  </button>
+
+</div>
+
+</main>
+
+<footer>
+  Sistema de control de asistencia · EBN 2027
+</footer>
+
+<script>
+
+const API_URL =
+"https://script.google.com/macros/s/AKfycbzsfXJmb7TOVL5U7_iLG5xqyGDE0ITP72CGK-G86canYb3LZWk8UKwJiKfqDTDjcMWtiw/exec";
+
+const $ = id => document.getElementById(id);
+
+let clavePrivada = "";
+let lector = null;
+let camaraActiva = false;
+let cambiandoCamara = false;
+let procesando = false;
+let autorizado = false;
+let ultimoCodigo = "";
+let ultimaLectura = 0;
+let totalRegistros = 0;
+let audioContexto = null;
+let actualizandoEstadisticas = false;
+let generacionAcceso = 0;
+
+function limpiarEstadisticas() {
+  $("sesionActiva").textContent = "Consultando sesión...";
+  $("horarioSesion").textContent = "";
+  for (const id of ["inscritos", "presentes", "pendientes", "porcentaje"]) {
+    $(id).textContent = "—";
+  }
+  $("avance").style.width = "0%";
+  $("estadoEstadisticas").textContent = "";
+}
+
+async function actualizarEstadisticas() {
+  if (!autorizado || actualizandoEstadisticas || procesando) return;
+  actualizandoEstadisticas = true;
+  const generacion = generacionAcceso;
+  try {
+    const r = await consultarAPI("estadisticas");
+    if (!autorizado || generacion !== generacionAcceso) return;
+    if (!r.exito || r.estado !== "ESTADISTICAS") {
+      throw new Error(r.mensaje || "Estadísticas no disponibles.");
+    }
+    $("modo").textContent = r.modoPrueba
+      ? "MODO DE PRUEBA ACTIVADO" : "REGISTRO OFICIAL DE ASISTENCIAS";
+    $("sesionActiva").textContent = r.modoPrueba
+      ? "SESIÓN DE PRUEBA ACTIVA"
+      : r.sesionActiva ? "SESIÓN " + r.sesion + " ACTIVA" : "SIN SESIÓN ACTIVA";
+    $("sesionActiva").style.color = r.sesionActiva ? "#216b32" : "#805900";
+    $("horarioSesion").textContent = r.modoPrueba
+      ? "Los registros no cuentan como asistencia oficial."
+      : r.sesionActiva ? r.horaInicio + " – " + r.horaFin : "Esperando la próxima sesión.";
+    $("inscritos").textContent = r.inscritos ?? "—";
+    $("presentes").textContent = r.presentes ?? "—";
+    $("pendientes").textContent = r.pendientes ?? "—";
+    const porcentaje = Math.max(0, Math.min(100, Number(r.porcentaje) || 0));
+    $("avance").style.width = porcentaje + "%";
+    $("porcentaje").textContent = r.sesionActiva ? porcentaje + "% de asistencia" : "—";
+    $("estadoEstadisticas").textContent = "Actualizado: " + r.hora;
+  } catch (error) {
+    if (autorizado && generacion === generacionAcceso) {
+      $("estadoEstadisticas").textContent = "No se pudieron actualizar los datos. Se reintentará automáticamente.";
+    }
+  } finally {
+    actualizandoEstadisticas = false;
+  }
+}
+
+setInterval(actualizarEstadisticas, 15000);
+
+
+function actualizarReloj() {
+
+  const ahora = new Date();
+
+  $("reloj").textContent =
+    ahora.toLocaleDateString("es-BO", {
+      timeZone: "America/La_Paz"
+    }) + "  |  " +
+    ahora.toLocaleTimeString("es-BO", {
+      timeZone: "America/La_Paz"
+    });
+
+}
+
+actualizarReloj();
+setInterval(actualizarReloj, 1000);
+
+
+function prepararAudio() {
+
+  try {
+
+    const Audio =
+      window.AudioContext ||
+      window.webkitAudioContext;
+
+    if (!audioContexto && Audio) {
+      audioContexto = new Audio();
+    }
+
+    if (audioContexto &&
+        audioContexto.state === "suspended") {
+
+      audioContexto.resume().catch(() => {});
+
+    }
+
+  } catch (error) {}
+
+}
+
+
+function sonido(frecuencia, duracion) {
+
+  try {
+
+    if (!audioContexto) return;
+
+    const oscilador =
+      audioContexto.createOscillator();
+
+    const volumen =
+      audioContexto.createGain();
+
+    oscilador.connect(volumen);
+    volumen.connect(audioContexto.destination);
+
+    oscilador.frequency.value = frecuencia;
+    volumen.gain.value = 0.12;
+
+    oscilador.start();
+
+    oscilador.stop(
+      audioContexto.currentTime + duracion
+    );
+
+  } catch (error) {}
+
+}
+
+
+async function consultarAPI(accion, codigo = "") {
+
+  const respuesta = await fetch(API_URL, {
+
+    method: "POST",
+
+    headers: {
+      "Content-Type": "text/plain;charset=UTF-8"
+    },
+
+    credentials: "omit",
+
+    redirect: "follow",
+
+    body: JSON.stringify({
+      accion: accion,
+      codigo: codigo,
+      clave: clavePrivada
+    })
+
+  });
+
+  if (!respuesta.ok) {
+    throw new Error("Error de comunicación.");
+  }
+
+  return await respuesta.json();
+
+}
+
+
+async function autorizar() {
+
+  const clave = $("clave").value.trim();
+
+  if (!clave) {
+
+    $("mensajeAcceso").textContent =
+      "Introduce la clave privada.";
+
+    return;
+
+  }
+
+  prepararAudio();
+
+  $("btnAcceso").disabled = true;
+
+  $("mensajeAcceso").textContent =
+    "Verificando acceso...";
+
+  clavePrivada = clave;
+
+  try {
+
+    const respuesta =
+      await consultarAPI("verificar");
+
+    if (!respuesta.exito ||
+        respuesta.estado !== "AUTORIZADO") {
+
+      clavePrivada = "";
+
+      $("mensajeAcceso").textContent =
+        respuesta.mensaje || "Acceso denegado.";
+
+      return;
+
+    }
+
+    autorizado = true;
+    generacionAcceso++;
+    limpiarEstadisticas();
+
+    $("clave").value = "";
+    $("acceso").hidden = true;
+    $("sistema").hidden = false;
+
+    $("modo").textContent =
+      respuesta.modoPrueba
+        ? "MODO DE PRUEBA ACTIVADO"
+        : "REGISTRO OFICIAL DE ASISTENCIAS";
+
+    mostrar(
+      "REGISTRADO",
+      "Acceso autorizado"
+    );
+    actualizarEstadisticas();
+
+  } catch (error) {
+
+    clavePrivada = "";
+
+    $("mensajeAcceso").textContent =
+      "No se pudo conectar con la API. " +
+      "Comprueba la conexión a Internet.";
+
+  } finally {
+
+    $("btnAcceso").disabled = false;
+
+  }
+
+}
+
+
+function mostrar(estado, mensaje, datos = {}) {
+
+  const caja = $("resultado");
+
+  caja.className = "";
+
+  let simbolo = "◎";
+
+  if (estado === "REGISTRADO") {
+
+    caja.className = "correcto";
+    simbolo = "✓";
+    sonido(950, 0.18);
+
+  } else if (estado === "DUPLICADO") {
+
+    caja.className = "duplicado";
+    simbolo = "!";
+    sonido(500, 0.35);
+
+  } else if ([
+    "INVALIDO",
+    "ERROR",
+    "SIN_SESION",
+    "NO_AUTORIZADO"
+  ].includes(estado)) {
+
+    caja.className = "incorrecto";
+    simbolo = "✕";
+    sonido(220, 0.4);
+
+  }
+
+  $("simbolo").textContent = simbolo;
+  $("mensaje").textContent = mensaje;
+  $("nombre").textContent = datos.nombre || "";
+
+  $("detalle").textContent = [
+
+    datos.id ? "Código: " + datos.id : "",
+
+    datos.iglesia
+      ? "Iglesia: " + datos.iglesia : "",
+
+    datos.sesion
+      ? "Sesión: " + datos.sesion : "",
+
+    datos.hora
+      ? "Hora: " + datos.hora : ""
+
+  ].filter(Boolean).join("\n");
+
+}
+
+
+async function procesarCodigo(texto, manual = false) {
+
+  if (!autorizado || procesando ||
+      cambiandoCamara) return;
+
+  const codigo = String(texto || "")
+    .trim()
+    .toUpperCase();
+
+  const ahora = Date.now();
+
+  if (!manual &&
+      codigo === ultimoCodigo &&
+      ahora - ultimaLectura < 5000) {
+
+    return;
+
+  }
+
+  ultimoCodigo = codigo;
+  ultimaLectura = ahora;
+
+  if (!/^EB-\d{4}$/.test(codigo)) {
+
+    mostrar("INVALIDO", "Código QR no válido.");
+
+    return;
+
+  }
+
+  procesando = true;
+
+  $("btnManual").disabled = true;
+  $("btnSalir").disabled = true;
+
+  mostrar(
+    "PROCESANDO",
+    "Verificando asistencia...",
+    { id: codigo }
+  );
+
+  try {
+
+    const respuesta =
+      await consultarAPI("registrar", codigo);
+
+    if (respuesta.exito &&
+        respuesta.estado === "REGISTRADO") {
+
+      totalRegistros++;
+
+      $("contador").textContent =
+        totalRegistros;
+
+    }
+
+    mostrar(
+      respuesta.estado,
+      respuesta.mensaje,
+      respuesta
+    );
+
+    $("codigoManual").value = "";
+
+    if (respuesta.estado === "NO_AUTORIZADO") {
+      autorizado = false;
+      clavePrivada = "";
+    }
+
+  } catch (error) {
+
+    mostrar(
+      "ERROR",
+      "No se pudo confirmar el registro. " +
+      "Vuelve a escanear.",
+      { id: codigo }
+    );
+
+  } finally {
+
+    ultimaLectura = Date.now();
+
+    setTimeout(() => {
+
+      procesando = false;
+
+      $("btnManual").disabled = false;
+      $("btnSalir").disabled = false;
+
+      if (!autorizado) {
+        cerrarAcceso();
+      } else {
+        actualizarEstadisticas();
+      }
+
+    }, 1800);
+
+  }
+
+}
+
+
+async function iniciarCamara() {
+
+  if (!autorizado || camaraActiva ||
+      cambiandoCamara) return;
+
+  prepararAudio();
+
+  cambiandoCamara = true;
+
+  $("btnIniciar").disabled = true;
+  $("btnSalir").disabled = true;
+
+  try {
+
+    lector = new Html5Qrcode("reader");
+
+    await lector.start(
+
+      { facingMode: "environment" },
+
+      {
+        fps: 10,
+        qrbox: { width: 200, height: 200 }
+      },
+
+      texto => procesarCodigo(texto),
+
+      () => {}
+
+    );
+
+    camaraActiva = true;
+
+    $("btnDetener").disabled = false;
+
+    mostrar(
+      "LISTO",
+      "Cámara lista para escanear"
+    );
+
+  } catch (error) {
+
+    mostrar(
+      "ERROR",
+      "No se pudo iniciar la cámara."
+    );
+
+    $("detalle").textContent = String(error);
+
+    lector = null;
+
+    $("btnIniciar").disabled = false;
+
+  } finally {
+
+    cambiandoCamara = false;
+    $("btnSalir").disabled = false;
+
+  }
+
+}
+
+
+async function detenerCamara() {
+
+  if (!lector || !camaraActiva ||
+      cambiandoCamara) return;
+
+  cambiandoCamara = true;
+
+  $("btnDetener").disabled = true;
+  $("btnSalir").disabled = true;
+
+  try {
+
+    await lector.stop();
+
+    lector.clear();
+
+    camaraActiva = false;
+    lector = null;
+
+    $("btnIniciar").disabled = false;
+
+  } catch (error) {
+
+    mostrar(
+      "ERROR",
+      "No se pudo detener la cámara. " +
+      "Recarga la página si es necesario."
+    );
+
+    $("btnDetener").disabled = false;
+
+  } finally {
+
+    cambiandoCamara = false;
+    $("btnSalir").disabled = false;
+
+  }
+
+}
+
+
+async function cerrarAcceso() {
+
+  if (procesando || cambiandoCamara) return;
+
+  autorizado = false;
+  generacionAcceso++;
+  clavePrivada = "";
+  limpiarEstadisticas();
+
+  await detenerCamara();
+
+  totalRegistros = 0;
+  ultimoCodigo = "";
+  ultimaLectura = 0;
+
+  $("contador").textContent = "0";
+  $("codigoManual").value = "";
+  $("clave").value = "";
+  $("mensajeAcceso").textContent = "";
+
+  mostrar("LISTO", "Lector preparado");
+
+  $("sistema").hidden = true;
+  $("acceso").hidden = false;
+
+}
+
+
+$("btnAcceso").onclick = autorizar;
+
+$("btnIniciar").onclick = iniciarCamara;
+
+$("btnDetener").onclick = detenerCamara;
+
+$("btnSalir").onclick = cerrarAcceso;
+
+$("btnManual").onclick = () => {
+
+  prepararAudio();
+
+  procesarCodigo(
+    $("codigoManual").value,
+    true
+  );
+
+};
+
+
+$("codigoManual").addEventListener(
+  "keydown",
+  e => {
+
+    if (e.key === "Enter") {
+      $("btnManual").click();
+    }
+
+  }
+);
+
+
+$("clave").addEventListener(
+  "keydown",
+  e => {
+
+    if (e.key === "Enter") {
+      $("btnAcceso").click();
+    }
+
+  }
+);
 
 </script>
 
